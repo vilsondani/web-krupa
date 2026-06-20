@@ -20,5 +20,9 @@ path = "scripts/post-merge.sh"
 timeoutMs = 20000
 
 [[ports]]
+localPort = 20193
+externalPort = 3001
+
+[[ports]]
 localPort = 22759
 externalPort = 80

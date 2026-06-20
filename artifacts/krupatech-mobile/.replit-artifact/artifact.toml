@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/krupatech-mobile/"
+title = "KrupaTech Mobile"
+version = "1.0.0"
+id = "artifacts/krupatech-mobile"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/krupatech-mobile/" ]
+localPort = 20193
+
+[services.development]
+run = "pnpm --filter @workspace/krupatech-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/krupatech-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/krupatech-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "20193"
+BASE_PATH = "/krupatech-mobile/"
