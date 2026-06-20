@@ -66,10 +66,14 @@ const industries = [
 function scrollTo(id: string) {
   const el = document.getElementById(id);
   if (el) {
-    const headerH = 72; // sticky header height
+    const headerH = 72;
     const y = el.getBoundingClientRect().top + window.scrollY - headerH;
     window.scrollTo({ top: y, behavior: "smooth" });
   }
+}
+
+function openQuote() {
+  window.open("/quote", "_blank", "noopener,noreferrer");
 }
 
 export default function App() {
@@ -209,7 +213,7 @@ export default function App() {
                 Our Services <ArrowRight className="w-4 h-4" />
               </button>
               <button
-                onClick={() => handleNav("amc")}
+                onClick={openQuote}
                 className="px-6 py-3 border-2 border-brand-blue text-brand-blue rounded-md font-medium hover:bg-brand-blue hover:text-white transition"
               >
                 Get Free AMC Consultation
@@ -269,7 +273,7 @@ export default function App() {
           </div>
           <div className="text-center mt-8">
             <button
-              onClick={() => handleNav("contact")}
+              onClick={openQuote}
               className="px-6 py-2.5 bg-brand-blue text-white rounded-md font-medium hover:bg-brand-blue/90 transition"
             >
               Get a Quote
@@ -295,7 +299,7 @@ export default function App() {
                 Our AMC services ensure your IT infrastructure remains secure, efficient and operational throughout the year with regular maintenance, priority support and faster issue resolution.
               </p>
               <button
-                onClick={() => handleNav("contact")}
+                onClick={openQuote}
                 className="px-5 py-2 bg-white text-brand-blue rounded-md text-sm font-medium hover:bg-white/90 transition"
               >
                 Get AMC Quote
