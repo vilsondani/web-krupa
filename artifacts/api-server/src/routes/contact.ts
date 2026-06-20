@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
 import { db, contactMessagesTable, insertContactMessageSchema } from "@workspace/db";
-import { desc } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -21,14 +20,6 @@ router.post("/contact", async (req, res) => {
     message: "Thank you! We'll get back to you soon.",
     id: row.id,
   });
-});
-
-router.get("/contact", async (_req, res) => {
-  const messages = await db
-    .select()
-    .from(contactMessagesTable)
-    .orderBy(desc(contactMessagesTable.createdAt));
-  res.json(messages);
 });
 
 export default router;
