@@ -1,7 +1,9 @@
 import { Feather } from "@expo/vector-icons";
+import { useGetServices, useGetStats } from "@workspace/api-client-react";
 import { useRouter } from "expo-router";
 import React from "react";
 import {
+  ActivityIndicator,
   Dimensions,
   Platform,
   Pressable,
@@ -16,31 +18,39 @@ import { useColors } from "@/hooks/useColors";
 
 const { width } = Dimensions.get("window");
 
-const SERVICES = [
-  { icon: "monitor" as const, label: "Computers" },
-  { icon: "printer" as const, label: "Printers" },
-  { icon: "wifi" as const, label: "Networking" },
-  { icon: "server" as const, label: "Servers" },
-  { icon: "camera" as const, label: "CCTV" },
-  { icon: "lock" as const, label: "Access Ctrl" },
-  { icon: "phone" as const, label: "PBX/EPABX" },
-  { icon: "shield" as const, label: "AMC" },
-];
+const STAT_ICONS = {
+  years: "award",
+  clients: "users",
+  projects: "check-circle",
+  support: "headphones",
+} as const;
 
-const STATS = [
-  { value: "18+", label: "Years", icon: "award" as const },
-  { value: "1000+", label: "Clients", icon: "users" as const },
-  { value: "5000+", label: "Projects", icon: "check-circle" as const },
-  { value: "24/7", label: "Support", icon: "headphones" as const },
-];
+const STAT_LABELS = {
+  years: "Years",
+  clients: "Clients",
+  projects: "Projects",
+  support: "Support",
+} as const;
 
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const isWeb = Platform.OS === "web";
-
   const topPad = isWeb ? 67 : insets.top;
+
+  const { data: services, isLoading: servicesLoading } = useGetServices();
+  const { data: stats, isLoading: statsLoading } = useGetStats();
+
+  const previewServices = services?.slice(0, 8) ?? [];
+  const statsEntries = stats
+    ? ([
+        { key: "years", value: stats.years, label: STAT_LABELS.years, icon: STAT_ICONS.years },
+        { key: "clients", value: stats.clients, label: STAT_LABELS.clients, icon: STAT_ICONS.clients },
+        { key: "projects", value: stats.projects, label: STAT_LABELS.projects, icon: STAT_ICONS.projects },
+        { key: "support", value: stats.support, label: STAT_LABELS.support, icon: STAT_ICONS.support },
+      ] as const)
+    : [];
 
   const styles = makeStyles(colors);
 
@@ -69,17 +79,13 @@ export default function HomeScreen() {
             onPress={() => router.push("/(tabs)/contact")}
           >
             <Feather name="phone" size={16} color={colors.primary} />
-            <Text style={[styles.heroCtaText, { color: colors.primary }]}>
-              Call Us
-            </Text>
+            <Text style={[styles.heroCtaText, { color: colors.primary }]}>Call Us</Text>
           </Pressable>
           <Pressable
             style={[styles.heroCta, { backgroundColor: "rgba(255,255,255,0.15)" }]}
             onPress={() => router.push("/(tabs)/services")}
           >
-            <Text style={[styles.heroCtaText, { color: "#fff" }]}>
-              Services
-            </Text>
+            <Text style={[styles.heroCtaText, { color: "#fff" }]}>Services</Text>
             <Feather name="arrow-right" size={16} color="#fff" />
           </Pressable>
         </View>
@@ -87,15 +93,21 @@ export default function HomeScreen() {
 
       {/* Stats */}
       <View style={styles.statsRow}>
-        {STATS.map((s) => (
-          <View key={s.label} style={[styles.statCard, { backgroundColor: colors.card }]}>
-            <View style={[styles.statIconWrap, { backgroundColor: colors.secondary }]}>
-              <Feather name={s.icon} size={18} color={colors.primary} />
-            </View>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{s.value}</Text>
-            <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
-          </View>
-        ))}
+        {statsLoading
+          ? [0, 1, 2, 3].map((i) => (
+              <View key={i} style={[styles.statCard, { backgroundColor: colors.card }]}>
+                <ActivityIndicator size="small" color={colors.primary} />
+              </View>
+            ))
+          : statsEntries.map((s) => (
+              <View key={s.key} style={[styles.statCard, { backgroundColor: colors.card }]}>
+                <View style={[styles.statIconWrap, { backgroundColor: colors.secondary }]}>
+                  <Feather name={s.icon} size={18} color={colors.primary} />
+                </View>
+                <Text style={[styles.statValue, { color: colors.primary }]}>{s.value}</Text>
+                <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
+              </View>
+            ))}
       </View>
 
       {/* Services Grid */}
@@ -106,20 +118,24 @@ export default function HomeScreen() {
             <Text style={[styles.seeAll, { color: colors.primary }]}>See all</Text>
           </Pressable>
         </View>
-        <View style={styles.servicesGrid}>
-          {SERVICES.map((s) => (
-            <Pressable
-              key={s.label}
-              style={[styles.serviceCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={() => router.push("/(tabs)/services")}
-            >
-              <View style={[styles.serviceIconWrap, { backgroundColor: colors.secondary }]}>
-                <Feather name={s.icon} size={22} color={colors.primary} />
-              </View>
-              <Text style={[styles.serviceLabel, { color: colors.foreground }]}>{s.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        {servicesLoading ? (
+          <ActivityIndicator size="large" color={colors.primary} style={{ marginVertical: 20 }} />
+        ) : (
+          <View style={styles.servicesGrid}>
+            {previewServices.map((s) => (
+              <Pressable
+                key={s.id}
+                style={[styles.serviceCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={() => router.push("/(tabs)/services")}
+              >
+                <View style={[styles.serviceIconWrap, { backgroundColor: colors.secondary }]}>
+                  <Feather name={s.icon as React.ComponentProps<typeof Feather>["name"]} size={22} color={colors.primary} />
+                </View>
+                <Text style={[styles.serviceLabel, { color: colors.foreground }]}>{s.title}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
       </View>
 
       {/* AMC Banner */}
@@ -128,10 +144,8 @@ export default function HomeScreen() {
           style={[styles.amcBanner, { backgroundColor: colors.primary }]}
           onPress={() => router.push("/(tabs)/services")}
         >
-          <View style={styles.amcLeft}>
-            <View style={[styles.amcIconWrap, { backgroundColor: "rgba(255,255,255,0.2)" }]}>
-              <Feather name="shield" size={28} color="#fff" />
-            </View>
+          <View style={[styles.amcIconWrap, { backgroundColor: "rgba(255,255,255,0.2)" }]}>
+            <Feather name="shield" size={28} color="#fff" />
           </View>
           <View style={styles.amcContent}>
             <Text style={styles.amcTitle}>Annual Maintenance Contract</Text>
@@ -143,19 +157,23 @@ export default function HomeScreen() {
 
       {/* Quick Contact */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 12 }]}>
-          Reach Us
-        </Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 12 }]}>Reach Us</Text>
         <View style={styles.contactRow}>
-          <Pressable style={[styles.contactCard, { backgroundColor: colors.whatsapp }]}>
+          <Pressable style={[styles.contactCard, { backgroundColor: "#25d366" }]}>
             <Feather name="message-circle" size={22} color="#fff" />
             <Text style={styles.contactCardLabel}>WhatsApp</Text>
           </Pressable>
-          <Pressable style={[styles.contactCard, { backgroundColor: colors.primary }]}>
+          <Pressable
+            style={[styles.contactCard, { backgroundColor: colors.primary }]}
+            onPress={() => router.push("/(tabs)/contact")}
+          >
             <Feather name="phone" size={22} color="#fff" />
             <Text style={styles.contactCardLabel}>Call Now</Text>
           </Pressable>
-          <Pressable style={[styles.contactCard, { backgroundColor: colors.navy }]}>
+          <Pressable
+            style={[styles.contactCard, { backgroundColor: colors.navy }]}
+            onPress={() => router.push("/(tabs)/contact")}
+          >
             <Feather name="mail" size={22} color="#fff" />
             <Text style={styles.contactCardLabel}>Email Us</Text>
           </Pressable>
@@ -195,19 +213,14 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       marginBottom: 10,
       fontFamily: "Inter_700Bold",
     },
-    heroTitleAccent: {
-      color: "#c7d9ff",
-    },
+    heroTitleAccent: { color: "#c7d9ff" },
     heroSubtitle: {
       color: "rgba(255,255,255,0.75)",
       fontSize: 14,
       marginBottom: 24,
       fontFamily: "Inter_400Regular",
     },
-    heroActions: {
-      flexDirection: "row",
-      gap: 12,
-    },
+    heroActions: { flexDirection: "row", gap: 12 },
     heroCta: {
       flexDirection: "row",
       alignItems: "center",
@@ -238,6 +251,8 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       shadowOpacity: 0.06,
       shadowRadius: 8,
       elevation: 3,
+      minHeight: 80,
+      justifyContent: "center",
     },
     statIconWrap: {
       width: 36,
@@ -257,10 +272,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       marginTop: 1,
       fontFamily: "Inter_400Regular",
     },
-    section: {
-      paddingHorizontal: 16,
-      marginTop: 20,
-    },
+    section: { paddingHorizontal: 16, marginTop: 20 },
     sectionHeader: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -277,11 +289,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontWeight: "600" as const,
       fontFamily: "Inter_600SemiBold",
     },
-    servicesGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 10,
-    },
+    servicesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
     serviceCard: {
       width: (width - 52) / 4,
       borderRadius: 14,
@@ -315,7 +323,6 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       alignItems: "center",
       gap: 12,
     },
-    amcLeft: {},
     amcIconWrap: {
       width: 52,
       height: 52,
@@ -336,10 +343,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       marginTop: 2,
       fontFamily: "Inter_400Regular",
     },
-    contactRow: {
-      flexDirection: "row",
-      gap: 10,
-    },
+    contactRow: { flexDirection: "row", gap: 10 },
     contactCard: {
       flex: 1,
       borderRadius: 14,
@@ -353,6 +357,5 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontWeight: "600" as const,
       fontFamily: "Inter_600SemiBold",
     },
-    whatsapp: { backgroundColor: "#25d366" },
   });
 }

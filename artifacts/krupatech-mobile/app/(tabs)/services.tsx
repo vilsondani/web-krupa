@@ -1,6 +1,8 @@
 import { Feather } from "@expo/vector-icons";
+import { useGetServices } from "@workspace/api-client-react";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -12,85 +14,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
 
-type FeatherIconName = React.ComponentProps<typeof Feather>["name"];
-
-interface Service {
-  icon: FeatherIconName;
-  title: string;
-  desc: string;
-  highlights: string[];
-}
-
-const SERVICES: Service[] = [
-  {
-    icon: "monitor",
-    title: "Computer & Laptop",
-    desc: "Sales, Repair, Upgrades & Complete Support",
-    highlights: ["Hardware Repair & Replacement", "OS Installation & Configuration", "Data Recovery", "Performance Upgrades"],
-  },
-  {
-    icon: "printer",
-    title: "Printer Services",
-    desc: "Installation, Repair & Maintenance",
-    highlights: ["Printer Setup & Driver Installation", "Hardware Repairs", "Cartridge & Toner Supply", "Network Printing"],
-  },
-  {
-    icon: "wifi",
-    title: "Networking Solutions",
-    desc: "LAN, WAN, Router, Switch, Wi-Fi & Cabling",
-    highlights: ["LAN/WAN Setup", "Wi-Fi Planning & Installation", "Router & Switch Configuration", "Network Troubleshooting"],
-  },
-  {
-    icon: "server",
-    title: "Server & Security",
-    desc: "Server Installation, Firewall & Network Security",
-    highlights: ["Server Setup & Configuration", "Firewall Installation", "Network Security Audits", "Data Backup Solutions"],
-  },
-  {
-    icon: "camera",
-    title: "CCTV Solutions",
-    desc: "CCTV Installation, DVR/NVR Setup & Maintenance",
-    highlights: ["IP & Analog CCTV", "DVR/NVR Configuration", "Remote Viewing Setup", "AMC for CCTV Systems"],
-  },
-  {
-    icon: "lock",
-    title: "Access Control",
-    desc: "Biometric, Door Access & Attendance Systems",
-    highlights: ["Biometric Devices", "RFID Card Access", "Door Controller Setup", "Attendance Management"],
-  },
-  {
-    icon: "phone",
-    title: "Communication",
-    desc: "EPABX / IP PBX Solutions",
-    highlights: ["EPABX System Setup", "IP PBX Installation", "VoIP Solutions", "Intercom Systems"],
-  },
-  {
-    icon: "git-merge",
-    title: "Structured Cabling",
-    desc: "Network Cabling & Rack Installation",
-    highlights: ["Cat6/Cat6A Cabling", "Patch Panel & Rack Setup", "Cable Management", "Fiber Optic Cabling"],
-  },
-  {
-    icon: "shield",
-    title: "AMC Services",
-    desc: "Comprehensive Annual Maintenance Contracts",
-    highlights: ["Preventive Maintenance Visits", "Priority Technical Support", "Remote & On-Site Assistance", "Reduced Downtime"],
-  },
-  {
-    icon: "headphones",
-    title: "Remote IT Support",
-    desc: "Remote Assistance & Troubleshooting",
-    highlights: ["Remote Desktop Access", "Software Troubleshooting", "Email & Connectivity Issues", "Quick Resolution Times"],
-  },
-];
-
 export default function ServicesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === "web";
-  const [expanded, setExpanded] = useState<number | null>(null);
-
   const topPad = isWeb ? 67 : insets.top;
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const { data: services, isLoading, isError, refetch } = useGetServices();
 
   return (
     <ScrollView
@@ -132,156 +63,98 @@ export default function ServicesScreen() {
       </View>
 
       {/* Services List */}
-      <View style={{ marginTop: 20, gap: 10 }}>
-        {SERVICES.map((s, i) => {
-          const isOpen = expanded === i;
-          return (
-            <Pressable
-              key={s.title}
-              style={[
-                styles.serviceCard,
-                {
-                  backgroundColor: colors.card,
-                  borderColor: isOpen ? colors.primary : colors.border,
-                  borderWidth: isOpen ? 1.5 : 1,
-                },
-              ]}
-              onPress={() => setExpanded(isOpen ? null : i)}
-            >
-              <View style={styles.serviceRow}>
-                <View style={[styles.serviceIconWrap, { backgroundColor: isOpen ? colors.primary : colors.secondary }]}>
-                  <Feather name={s.icon} size={20} color={isOpen ? "#fff" : colors.primary} />
+      {isLoading && (
+        <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 32 }} />
+      )}
+
+      {isError && (
+        <View style={[styles.errorBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Feather name="alert-circle" size={24} color={colors.destructive} />
+          <Text style={[styles.errorText, { color: colors.foreground }]}>Could not load services</Text>
+          <Pressable style={[styles.retryBtn, { backgroundColor: colors.primary }]} onPress={() => refetch()}>
+            <Text style={styles.retryText}>Retry</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {services && (
+        <View style={{ marginTop: 20, gap: 10 }}>
+          {services.map((s) => {
+            const isOpen = expanded === s.id;
+            return (
+              <Pressable
+                key={s.id}
+                style={[
+                  styles.serviceCard,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: isOpen ? colors.primary : colors.border,
+                    borderWidth: isOpen ? 1.5 : 1,
+                  },
+                ]}
+                onPress={() => setExpanded(isOpen ? null : s.id)}
+              >
+                <View style={styles.serviceRow}>
+                  <View style={[styles.serviceIconWrap, { backgroundColor: isOpen ? colors.primary : colors.secondary }]}>
+                    <Feather
+                      name={s.icon as React.ComponentProps<typeof Feather>["name"]}
+                      size={20}
+                      color={isOpen ? "#fff" : colors.primary}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.serviceTitle, { color: colors.foreground }]}>{s.title}</Text>
+                    <Text style={[styles.serviceDesc, { color: colors.mutedForeground }]}>{s.desc}</Text>
+                  </View>
+                  <Feather name={isOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.mutedForeground} />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.serviceTitle, { color: colors.foreground }]}>{s.title}</Text>
-                  <Text style={[styles.serviceDesc, { color: colors.mutedForeground }]}>{s.desc}</Text>
-                </View>
-                <Feather
-                  name={isOpen ? "chevron-up" : "chevron-down"}
-                  size={18}
-                  color={colors.mutedForeground}
-                />
-              </View>
-              {isOpen && (
-                <View style={[styles.highlights, { borderTopColor: colors.border }]}>
-                  {s.highlights.map((h) => (
-                    <View key={h} style={styles.highlightRow}>
-                      <Feather name="check" size={13} color={colors.primary} />
-                      <Text style={[styles.highlightText, { color: colors.foreground }]}>{h}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
+                {isOpen && (
+                  <View style={[styles.highlights, { borderTopColor: colors.border }]}>
+                    {s.highlights.map((h) => (
+                      <View key={h} style={styles.highlightRow}>
+                        <Feather name="check" size={13} color={colors.primary} />
+                        <Text style={[styles.highlightText, { color: colors.foreground }]}>{h}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  heading: {
-    fontSize: 28,
-    fontWeight: "800" as const,
-    marginBottom: 4,
-    fontFamily: "Inter_700Bold",
-  },
-  subheading: {
-    fontSize: 14,
-    marginBottom: 16,
-    fontFamily: "Inter_400Regular",
-  },
-  amcCard: {
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 4,
-  },
-  amcRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    marginBottom: 12,
-  },
-  amcIconWrap: {
-    width: 48,
-    height: 48,
+  heading: { fontSize: 28, fontWeight: "800" as const, marginBottom: 4, fontFamily: "Inter_700Bold" },
+  subheading: { fontSize: 14, marginBottom: 16, fontFamily: "Inter_400Regular" },
+  amcCard: { borderRadius: 16, padding: 16, marginBottom: 4 },
+  amcRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 12 },
+  amcIconWrap: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  amcTitle: { color: "#fff", fontSize: 16, fontWeight: "700" as const, marginBottom: 4, fontFamily: "Inter_700Bold" },
+  amcDesc: { color: "rgba(255,255,255,0.75)", fontSize: 12, lineHeight: 18, fontFamily: "Inter_400Regular" },
+  amcBenefits: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  amcBenefit: { flexDirection: "row", alignItems: "center", gap: 5 },
+  amcBenefitText: { color: "rgba(255,255,255,0.85)", fontSize: 12, fontFamily: "Inter_400Regular" },
+  errorBox: {
+    marginTop: 32,
     borderRadius: 14,
+    borderWidth: 1,
+    padding: 24,
     alignItems: "center",
-    justifyContent: "center",
-  },
-  amcTitle: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700" as const,
-    marginBottom: 4,
-    fontFamily: "Inter_700Bold",
-  },
-  amcDesc: {
-    color: "rgba(255,255,255,0.75)",
-    fontSize: 12,
-    lineHeight: 18,
-    fontFamily: "Inter_400Regular",
-  },
-  amcBenefits: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     gap: 10,
   },
-  amcBenefit: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  amcBenefitText: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  serviceCard: {
-    borderRadius: 14,
-    padding: 14,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  serviceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  serviceIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  serviceTitle: {
-    fontSize: 15,
-    fontWeight: "600" as const,
-    fontFamily: "Inter_600SemiBold",
-  },
-  serviceDesc: {
-    fontSize: 12,
-    marginTop: 2,
-    fontFamily: "Inter_400Regular",
-  },
-  highlights: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    gap: 8,
-  },
-  highlightRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  highlightText: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-  },
+  errorText: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  retryBtn: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 10, marginTop: 4 },
+  retryText: { color: "#fff", fontWeight: "600" as const, fontFamily: "Inter_600SemiBold" },
+  serviceCard: { borderRadius: 14, padding: 14, shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 2 },
+  serviceRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  serviceIconWrap: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  serviceTitle: { fontSize: 15, fontWeight: "600" as const, fontFamily: "Inter_600SemiBold" },
+  serviceDesc: { fontSize: 12, marginTop: 2, fontFamily: "Inter_400Regular" },
+  highlights: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, gap: 8 },
+  highlightRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  highlightText: { fontSize: 13, fontFamily: "Inter_400Regular" },
 });

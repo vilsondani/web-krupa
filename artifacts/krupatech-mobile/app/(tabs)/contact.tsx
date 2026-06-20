@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { useSubmitContact } from "@workspace/api-client-react";
 import React, { useState } from "react";
 import {
   Alert,
@@ -20,7 +21,7 @@ const CONTACT = {
   email: "info@krupatechcomputers.com",
   address: "Pune, Maharashtra, India",
   hours: "Mon - Sat: 9:00 AM - 7:00 PM",
-  whatsapp: "+917304410123",
+  whatsapp: "917304410123",
 };
 
 export default function ContactScreen() {
@@ -33,27 +34,31 @@ export default function ContactScreen() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
 
-  const handleCall = () => {
-    Linking.openURL(`tel:${CONTACT.phone.replace(/\s/g, "")}`);
-  };
-  const handleWhatsApp = () => {
-    Linking.openURL(`https://wa.me/${CONTACT.whatsapp.replace(/[^0-9]/g, "")}`);
-  };
-  const handleEmail = () => {
-    Linking.openURL(`mailto:${CONTACT.email}`);
-  };
-  const handleMaps = () => {
-    Linking.openURL("https://maps.google.com/?q=Pune+Maharashtra+India");
-  };
+  const { mutate: submitContact, isPending } = useSubmitContact({
+    mutation: {
+      onSuccess: (data) => {
+        Alert.alert("Message Sent!", data.message, [{ text: "OK" }]);
+        setName("");
+        setEmail("");
+        setMessage("");
+      },
+      onError: () => {
+        Alert.alert("Error", "Could not send message. Please try again.");
+      },
+    },
+  });
+
+  const handleCall = () => Linking.openURL(`tel:${CONTACT.phone.replace(/\s/g, "")}`);
+  const handleWhatsApp = () => Linking.openURL(`https://wa.me/${CONTACT.whatsapp}`);
+  const handleEmail = () => Linking.openURL(`mailto:${CONTACT.email}`);
+  const handleMaps = () => Linking.openURL("https://maps.google.com/?q=Pune+Maharashtra+India");
+
   const handleSend = () => {
     if (!name.trim() || !email.trim() || !message.trim()) {
       Alert.alert("Please fill all fields");
       return;
     }
-    Alert.alert("Message Sent!", "We'll get back to you soon.", [{ text: "OK" }]);
-    setName("");
-    setEmail("");
-    setMessage("");
+    submitContact({ data: { name: name.trim(), email: email.trim(), message: message.trim() } });
   };
 
   return (
@@ -146,6 +151,7 @@ export default function ContactScreen() {
             placeholderTextColor={colors.mutedForeground}
             value={name}
             onChangeText={setName}
+            editable={!isPending}
           />
         </View>
 
@@ -159,6 +165,7 @@ export default function ContactScreen() {
             autoCapitalize="none"
             value={email}
             onChangeText={setEmail}
+            editable={!isPending}
           />
         </View>
 
@@ -173,23 +180,28 @@ export default function ContactScreen() {
             textAlignVertical="top"
             value={message}
             onChangeText={setMessage}
+            editable={!isPending}
           />
         </View>
 
-        <Pressable style={[styles.sendBtn, { backgroundColor: colors.primary }]} onPress={handleSend}>
-          <Text style={styles.sendBtnText}>Send Message</Text>
-          <Feather name="send" size={16} color="#fff" />
+        <Pressable
+          style={[styles.sendBtn, { backgroundColor: isPending ? colors.mutedForeground : colors.primary }]}
+          onPress={handleSend}
+          disabled={isPending}
+        >
+          <Text style={styles.sendBtnText}>{isPending ? "Sending…" : "Send Message"}</Text>
+          {!isPending && <Feather name="send" size={16} color="#fff" />}
         </Pressable>
       </View>
 
       {/* Social */}
       <View style={[styles.socialRow, { borderTopColor: colors.border }]}>
         {[
-          { icon: "facebook" as const, color: "#1877f2", label: "Facebook" },
-          { icon: "linkedin" as const, color: "#0a66c2", label: "LinkedIn" },
-          { icon: "message-circle" as const, color: "#25d366", label: "WhatsApp" },
+          { icon: "facebook" as const, color: "#1877f2", label: "Facebook", handler: () => {} },
+          { icon: "linkedin" as const, color: "#0a66c2", label: "LinkedIn", handler: () => {} },
+          { icon: "message-circle" as const, color: "#25d366", label: "WhatsApp", handler: handleWhatsApp },
         ].map((s) => (
-          <Pressable key={s.label} style={[styles.socialBtn, { backgroundColor: s.color + "15", borderColor: s.color + "30" }]} onPress={handleWhatsApp}>
+          <Pressable key={s.label} style={[styles.socialBtn, { backgroundColor: s.color + "15", borderColor: s.color + "30" }]} onPress={s.handler}>
             <Feather name={s.icon} size={20} color={s.color} />
             <Text style={[styles.socialLabel, { color: s.color }]}>{s.label}</Text>
           </Pressable>
@@ -200,41 +212,12 @@ export default function ContactScreen() {
 }
 
 const styles = StyleSheet.create({
-  heading: {
-    fontSize: 28,
-    fontWeight: "800" as const,
-    marginBottom: 4,
-    fontFamily: "Inter_700Bold",
-  },
-  subheading: {
-    fontSize: 14,
-    marginBottom: 20,
-    fontFamily: "Inter_400Regular",
-  },
-  quickActions: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 16,
-  },
-  quickBtn: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 14,
-    alignItems: "center",
-    gap: 6,
-  },
-  quickBtnLabel: {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: "600" as const,
-    fontFamily: "Inter_600SemiBold",
-  },
-  infoGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginBottom: 20,
-  },
+  heading: { fontSize: 28, fontWeight: "800" as const, marginBottom: 4, fontFamily: "Inter_700Bold" },
+  subheading: { fontSize: 14, marginBottom: 20, fontFamily: "Inter_400Regular" },
+  quickActions: { flexDirection: "row", gap: 10, marginBottom: 16 },
+  quickBtn: { flex: 1, borderRadius: 14, padding: 14, alignItems: "center", gap: 6 },
+  quickBtnLabel: { color: "#fff", fontSize: 12, fontWeight: "600" as const, fontFamily: "Inter_600SemiBold" },
+  infoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 20 },
   infoCard: {
     width: "48%",
     borderRadius: 14,
@@ -246,95 +229,18 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  infoIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
-  },
-  infoLabel: {
-    fontSize: 11,
-    fontWeight: "600" as const,
-    marginBottom: 3,
-    fontFamily: "Inter_600SemiBold",
-  },
-  infoValue: {
-    fontSize: 13,
-    fontWeight: "600" as const,
-    fontFamily: "Inter_600SemiBold",
-  },
-  formCard: {
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    marginBottom: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  formTitle: {
-    fontSize: 18,
-    fontWeight: "700" as const,
-    marginBottom: 16,
-    fontFamily: "Inter_700Bold",
-  },
-  formField: {
-    marginBottom: 12,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: "600" as const,
-    marginBottom: 6,
-    fontFamily: "Inter_600SemiBold",
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-  },
-  textarea: {
-    height: 100,
-    paddingTop: 10,
-  },
-  sendBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 12,
-    paddingVertical: 14,
-    marginTop: 4,
-  },
-  sendBtnText: {
-    color: "#fff",
-    fontSize: 15,
-    fontWeight: "700" as const,
-    fontFamily: "Inter_700Bold",
-  },
-  socialRow: {
-    flexDirection: "row",
-    gap: 10,
-    paddingTop: 16,
-    borderTopWidth: 1,
-  },
-  socialBtn: {
-    flex: 1,
-    borderRadius: 12,
-    padding: 12,
-    alignItems: "center",
-    gap: 6,
-    borderWidth: 1,
-  },
-  socialLabel: {
-    fontSize: 12,
-    fontWeight: "600" as const,
-    fontFamily: "Inter_600SemiBold",
-  },
+  infoIcon: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  infoLabel: { fontSize: 11, fontWeight: "600" as const, marginBottom: 3, fontFamily: "Inter_600SemiBold" },
+  infoValue: { fontSize: 13, fontWeight: "600" as const, fontFamily: "Inter_600SemiBold" },
+  formCard: { borderRadius: 16, padding: 16, borderWidth: 1, marginBottom: 16, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 3 },
+  formTitle: { fontSize: 18, fontWeight: "700" as const, marginBottom: 16, fontFamily: "Inter_700Bold" },
+  formField: { marginBottom: 12 },
+  fieldLabel: { fontSize: 12, fontWeight: "600" as const, marginBottom: 6, fontFamily: "Inter_600SemiBold" },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontFamily: "Inter_400Regular" },
+  textarea: { height: 100, paddingTop: 10 },
+  sendBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 12, paddingVertical: 14, marginTop: 4 },
+  sendBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" as const, fontFamily: "Inter_700Bold" },
+  socialRow: { flexDirection: "row", gap: 10, paddingTop: 16, borderTopWidth: 1 },
+  socialBtn: { flex: 1, borderRadius: 12, padding: 12, alignItems: "center", gap: 6, borderWidth: 1 },
+  socialLabel: { fontSize: 12, fontWeight: "600" as const, fontFamily: "Inter_600SemiBold" },
 });
