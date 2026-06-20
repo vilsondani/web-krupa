@@ -254,13 +254,17 @@ export default function App() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             {services.map(s => (
-              <div key={s.title} className="bg-white border border-border rounded-xl p-5 text-center hover:shadow-lg hover:border-brand-blue/30 transition cursor-pointer">
+              <button
+                key={s.title}
+                onClick={() => handleNav("contact")}
+                className="bg-white border border-border rounded-xl p-5 text-center hover:shadow-lg hover:border-brand-blue/30 hover:-translate-y-0.5 transition cursor-pointer w-full"
+              >
                 <div className="w-14 h-14 mx-auto rounded-lg bg-brand-blue/10 flex items-center justify-center mb-3">
                   <s.icon className="w-7 h-7 text-brand-blue" />
                 </div>
                 <h3 className="font-semibold mb-1.5 text-sm text-foreground">{s.title}</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">{s.desc}</p>
-              </div>
+              </button>
             ))}
           </div>
           <div className="text-center mt-8">
