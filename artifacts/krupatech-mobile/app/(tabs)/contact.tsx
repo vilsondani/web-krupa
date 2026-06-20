@@ -19,7 +19,7 @@ import { useColors } from "@/hooks/useColors";
 const CONTACT = {
   phone: "73044 10123",
   email: "info@krupatechcomputers.com",
-  address: "Pune, Maharashtra, India",
+  address: "Thane, Mumbai & Navi Mumbai",
   hours: "Mon - Sat: 9:00 AM - 7:00 PM",
   whatsapp: "917304410123",
 };
@@ -51,7 +51,7 @@ export default function ContactScreen() {
   const handleCall = () => Linking.openURL(`tel:${CONTACT.phone.replace(/\s/g, "")}`);
   const handleWhatsApp = () => Linking.openURL(`https://wa.me/${CONTACT.whatsapp}`);
   const handleEmail = () => Linking.openURL(`mailto:${CONTACT.email}`);
-  const handleMaps = () => Linking.openURL("https://maps.google.com/?q=Pune+Maharashtra+India");
+  const handleMaps = () => Linking.openURL("https://maps.google.com/?q=Thane+Mumbai+Navi+Mumbai");
 
   const handleSend = () => {
     if (!name.trim() || !email.trim() || !message.trim()) {

@@ -312,7 +312,7 @@ export default function App() {
             <ul className="space-y-3 text-sm text-white/70">
               <li className="flex items-center gap-2"><Phone className="w-4 h-4 text-brand-blue" style={{filter: "brightness(1.3)"}} /> 73044 10123</li>
               <li className="flex items-center gap-2"><Mail className="w-4 h-4 text-brand-blue" style={{filter: "brightness(1.3)"}} /> info@krupatechcomputers.com</li>
-              <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand-blue" style={{filter: "brightness(1.3)"}} /> Pune, Maharashtra, India</li>
+              <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand-blue" style={{filter: "brightness(1.3)"}} /> Thane, Mumbai &amp; Navi Mumbai</li>
               <li className="flex items-center gap-2"><Clock className="w-4 h-4 text-brand-blue" style={{filter: "brightness(1.3)"}} /> Mon - Sat: 9:00 AM - 7:00 PM</li>
             </ul>
           </div>
